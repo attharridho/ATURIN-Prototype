@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Aturin - Perencana Keuangan AI</title>
+    <style>
+        :root {
+            --primary: #0F766E;
+            --primary-soft: #E0F2F1;
+            --secondary: #34D399;
+            --bg: #F2F2F7;
+            --card-bg: #FFFFFF;
+            --text-main: #1C1C1E;
+            --text-muted: #8E8E93;
+            --danger: #FF3B30;
+            --danger-bg: #FFE5E5;
+            --warning: #FF9500;
+            --warning-bg: #FFF4E5;
+            --success: #34C759;
+            --success-bg: #E5F9EA;
+            --divider: #E5E5EA;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #000000;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 480px;
+            background: var(--bg);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 0 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        header {
+            padding: 48px 20px 16px;
+            background: var(--bg);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        header h1 {
+            font-size: 34px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: var(--text-main);
+        }
+
+        main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 20px;
+            padding-bottom: 120px;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .stagger-1 { animation: fadeSlideUp 0.4s cubic-bezier(0.25, 1, 0.5, 1) 0.05s both; }
+        .stagger-2 { animation: fadeSlideUp 0.4s cubic-bezier(0.25, 1, 0.5, 1) 0.1s both; }
+        .stagger-3 { animation: fadeSlideUp 0.4s cubic-bezier(0.25, 1, 0.5, 1) 0.15s both; }
+        .stagger-4 { animation: fadeSlideUp 0.4s cubic-bezier(0.25, 1, 0.5, 1) 0.2s both; }
+        .stagger-5 { animation: fadeSlideUp 0.4s cubic-bezier(0.25, 1, 0.5, 1) 0.25s both; }
+
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.04);
+            margin-bottom: 16px;
+            transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .card:active { transform: scale(0.97); }
+
+        .label {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            display: block;
+            font-weight: 600;
+        }
+
+        .amount {
+            font-size: 40px;
+            font-weight: 700;
+            letter-spacing: -1px;
+            color: var(--text-main);
+            transform-origin: left center;
+            display: inline-block;
+        }
+
+        .amount-small {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            transform-origin: left center;
+            display: inline-block;
+        }
+
+        @keyframes valueUpdate {
+            0% { transform: scale(1); opacity: 1; }
+            40% { transform: scale(1.05); opacity: 0.6; color: var(--primary); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .value-updating {
+            animation: valueUpdate 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .progress-container {
+            width: 100%;
+            background: #E5E5EA;
+            border-radius: 999px;
+            height: 8px;
+            margin-top: 16px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.7s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.4s ease, box-shadow 0.4s ease, filter 0.4s ease;
+            border-radius: 999px;
+        }
+
+        .progress-bar.moving { box-shadow: 0 0 16px 2px var(--secondary); filter: brightness(1.1); }
+        .progress-bar.warning { background: var(--warning); }
+        .progress-bar.warning.moving { box-shadow: 0 0 16px 2px var(--warning); filter: brightness(1.1); }
+        .progress-bar.danger { background: var(--danger); }
+        .progress-bar.danger.moving { box-shadow: 0 0 16px 2px var(--danger); filter: brightness(1.1); }
+
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 10px;
+            font-weight: 500;
+        }
+
+        .alert {
+            padding: 16px;
+            border-radius: 16px;
+            margin-bottom: 16px;
+            font-size: 15px;
+            font-weight: 500;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            line-height: 1.4;
+            transition: all 0.3s ease;
+        }
+
+        .alert.info { background: var(--primary-soft); color: var(--primary); }
+        .alert.warning { background: var(--warning-bg); color: #B26800; border: 1px solid rgba(255, 149, 0, 0.3); }
+        .alert.danger { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(255, 59, 48, 0.3); }
+        .alert.success { background: var(--success-bg); color: var(--success); }
+
+        .preview-box {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            background: #F9FAFB;
+            padding: 18px;
+            border-radius: 16px;
+            margin-bottom: 16px;
+            border: 1px solid var(--divider);
+            animation: fadeSlideUp 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .preview-box.show { display: flex; }
+
+        .preview-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 15px;
+            align-items: center;
+        }
+
+        .preview-row strong { font-weight: 600; color: var(--text-main); }
+
+        .risk-badge {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .risk-badge.success { background: var(--success-bg); color: var(--success); }
+        .risk-badge.warning { background: var(--warning-bg); color: #B26800; }
+        .risk-badge.danger { background: var(--danger-bg); color: var(--danger); }
+
+        @keyframes pulseGlowDanger {
+            0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.5); }
+            70% { box-shadow: 0 0 0 14px rgba(255, 59, 48, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
+        }
+
+        @keyframes pulseGlowWarning {
+            0% { box-shadow: 0 0 0 0 rgba(255, 149, 0, 0.5); }
+            70% { box-shadow: 0 0 0 14px rgba(255, 149, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 149, 0, 0); }
+        }
+
+        .pulse-danger { animation: pulseGlowDanger 2s infinite ease-in-out; }
+        .pulse-warning { animation: pulseGlowWarning 2s infinite ease-in-out; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            15%, 45%, 75% { transform: translateX(-5px); }
+            30%, 60%, 90% { transform: translateX(5px); }
+        }
+
+        .shake-alert { animation: shake 0.6s cubic-bezier(.36,.07,.19,.97) both; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 500; color: var(--text-main); }
+        
+        input, select {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 14px;
+            font-size: 17px;
+            outline: none;
+            background: var(--bg);
+            color: var(--text-main);
+            transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        input[type="range"] {
+            padding: 0;
+            height: 6px;
+            background: #E5E5EA;
+            appearance: none;
+            border-radius: 10px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            background: #FFFFFF;
+            border-radius: 50%;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            cursor: pointer;
+        }
+
+        input:focus, select:focus {
+            box-shadow: 0 0 0 2px var(--primary);
+            background: var(--card-bg);
+            transform: scale(1.01);
+        }
+
+        button {
+            width: 100%;
+            padding: 18px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+            margin-top: 8px;
+        }
+
+        button:active { transform: scale(0.96); opacity: 0.85; }
+        button:disabled { background: #D1D1D6; cursor: not-allowed; transform: none; }
+
+        button.danger-btn { background: var(--card-bg); color: var(--danger); }
+        button.danger-btn:active { background: var(--danger-bg); }
+
+        .trx-list { list-style: none; }
+        .trx-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--divider);
+        }
+        .trx-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .trx-item:first-child { padding-top: 0; }
+        .trx-info { display: flex; flex-direction: column; gap: 4px; }
+        .trx-cat { font-weight: 600; font-size: 16px; text-transform: capitalize; color: var(--text-main); }
+        .trx-date { font-size: 13px; color: var(--text-muted); }
+        .trx-amt { font-weight: 600; font-size: 17px; color: var(--text-main); }
+
+        .streak-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .canvas-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 180px;
+            margin-top: 16px;
+        }
+
+        nav {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-top: 0.5px solid rgba(0, 0, 0, 0.1);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            padding-bottom: env(safe-area-inset-bottom, 20px);
+            z-index: 100;
+        }
+
+        .nav-item {
+            padding: 12px 0 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 10px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .nav-item.active { color: var(--primary); }
+        .nav-icon { line-height: 1; transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1); }
+        .nav-item.active .nav-icon { transform: scale(1.15) translateY(-2px); }
+
+        .empty-state {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .empty-icon {
+            margin-bottom: 16px;
+            color: var(--divider);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 24px 0 16px;
+            color: var(--text-main);
+            letter-spacing: -0.5px;
+        }
+
+        .toast {
+            position: fixed;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px) scale(0.95);
+            background: rgba(28, 28, 30, 0.95);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 999px;
+            font-size: 15px;
+            font-weight: 600;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0) scale(1);
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <header>
+        <h1 id="header-title">Dasbor Rencana</h1>
+    </header>
+
+    <main id="content">
+        <!-- DASBOR -->
+        <section id="home" class="tab-content active">
+            <div id="streak-container" class="stagger-1"></div>
+            
+            <div class="card stagger-1" style="background: var(--primary-soft);">
+                <span class="label" style="color: var(--primary);">Rekomendasi Harian</span>
+                <div class="amount" id="home-daily-limit" style="color: var(--primary);">Rp 0</div>
+                <div style="font-size: 13px; color: var(--primary); margin-top: 4px; opacity: 0.8;">Aman untuk dibelanjakan hari ini</div>
+            </div>
+
+            <div class="card stagger-2">
+                <span class="label">Sisa Anggaran Bulan Ini</span>
+                <div class="amount amount-small" id="home-spent">Rp 0</div>
+                <span id="dash-risk-badge" class="risk-badge success" style="float: right; margin-top: 8px;">Aman</span>
+                <div class="progress-container" style="clear: both;">
+                    <div id="budget-progress" class="progress-bar" style="width: 0%"></div>
+                </div>
+                <div class="progress-text">
+                    <span id="budget-used-text">0% terpakai</span>
+                    <span id="budget-total-text">Anggaran: Rp 0</span>
+                </div>
+            </div>
+
+            <div id="ai-warning-container"></div>
+
+            <div class="card stagger-3">
+                <span class="label">Anggaran vs Pengeluaran</span>
+                <div class="canvas-container">
+                    <canvas id="budgetChart" width="300" height="180"></canvas>
+                </div>
+            </div>
+
+            <div class="card stagger-4">
+                <span class="label">Tren Batas Harian</span>
+                <div class="canvas-container">
+                    <canvas id="trendChart" width="340" height="180"></canvas>
+                </div>
+            </div>
+
+            <h3 class="section-title stagger-5">Transaksi Terakhir</h3>
+            <div class="card stagger-5">
+                <ul class="trx-list" id="recent-trx-list"></ul>
+            </div>
+        </section>
+
+        <!-- SARAN AI & SIMULASI -->
+        <section id="insights" class="tab-content">
+            <div class="card stagger-1" style="background: var(--bg); border: 1px solid var(--divider);">
+                <span class="label">Simulasi Masa Depan (What If)</span>
+                <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 16px;">Ubah nilai di bawah untuk melihat dampak pengeluaran terhadap rencanamu.</p>
+                
+                <div class="amount-small" id="sim-amount-display" style="color: var(--primary); margin-bottom: 12px; font-size: 24px;">Rp 0</div>
+                <input type="range" id="sim-slider" min="0" max="5000000" step="10000" value="0">
+                
+                <div class="grid-2" style="margin-top: 20px;">
+                    <div>
+                        <span class="label">Sisa Saldo Baru</span>
+                        <strong id="sim-balance" style="font-size: 16px;">Rp 0</strong>
+                    </div>
+                    <div>
+                        <span class="label">Status Risiko</span>
+                        <span id="sim-risk-badge" class="risk-badge success">Aman</span>
+                    </div>
+                </div>
+                <div style="margin-top: 16px; font-size: 14px; background: white; padding: 12px; border-radius: 10px;">
+                    <strong id="sim-runout">Dana aman sampai akhir bulan.</strong>
+                </div>
+            </div>
+
+            <div id="insights-content"></div>
+        </section>
+
+        <!-- CATAT TRANSAKSI -->
+        <section id="add" class="tab-content">
+            <div class="card stagger-1">
+                <form id="add-form">
+                    <div class="form-group">
+                        <label>Jumlah Pengeluaran</label>
+                        <input type="number" id="trx-amount" placeholder="Rp 0" required min="1" inputmode="numeric">
+                    </div>
+                    <div class="form-group">
+                        <label>Kategori</label>
+                        <select id="trx-category" required>
+                            <option value="makanan">Makanan & Minuman</option>
+                            <option value="transportasi">Transportasi</option>
+                            <option value="belanja">Belanja</option>
+                            <option value="hiburan">Hiburan</option>
+                            <option value="tagihan">Tagihan</option>
+                            <option value="lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                    
+                    <div id="decision-preview" class="preview-box">
+                        <span class="label" style="margin-bottom: 4px; color: var(--primary);">Pratinjau Keputusan</span>
+                        <div class="preview-row">
+                            <span>Sisa Anggaran:</span>
+                            <strong id="preview-budget">Rp 0</strong>
+                        </div>
+                        <div class="preview-row">
+                            <span>Jatah Harian Baru:</span>
+                            <strong id="preview-daily">Rp 0</strong>
+                        </div>
+                        <div class="preview-row" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--divider);">
+                            <span>Status Risiko:</span>
+                            <span id="preview-risk-badge" class="risk-badge success">Aman</span>
+                        </div>
+                        <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;" id="preview-text-date">Dana aman.</div>
+                    </div>
+
+                    <button type="submit" id="btn-confirm" disabled>Catat Pengeluaran</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- RENCANA -->
+        <section id="plan" class="tab-content">
+            <div class="card stagger-1">
+                <form id="settings-form">
+                    <h3 class="section-title" style="margin-top: 0;">Rencana Utama</h3>
+                    <div class="form-group">
+                        <label>Pemasukan Bulanan</label>
+                        <input type="number" id="set-income" required min="0" inputmode="numeric">
+                    </div>
+                    <div class="form-group">
+                        <label>Batas Pengeluaran Global</label>
+                        <input type="number" id="set-budget" required min="0" inputmode="numeric">
+                    </div>
+                    
+                    <h3 class="section-title">Anggaran Kategori</h3>
+                    <div class="form-group">
+                        <label>Makanan & Minuman</label>
+                        <input type="number" id="cat-makanan" required min="0" inputmode="numeric">
+                    </div>
+                    <div class="form-group">
+                        <label>Transportasi</label>
+                        <input type="number" id="cat-transportasi" required min="0" inputmode="numeric">
+                    </div>
+                    <button type="submit">Simpan Rencana</button>
+                </form>
+            </div>
+            
+            <button onclick="resetData()" class="danger-btn stagger-2">Hapus Semua Data</button>
+        </section>
+    </main>
+
+    <nav id="bottom-nav">
+        <div class="nav-item active" data-tab="home">
+            <span class="nav-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            </span>
+            <span>Dasbor</span>
+        </div>
+        <div class="nav-item" data-tab="insights">
+            <span class="nav-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.9 1.2 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+            </span>
+            <span>Saran AI</span>
+        </div>
+        <div class="nav-item" data-tab="add">
+            <span class="nav-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+            </span>
+            <span>Catat</span>
+        </div>
+        <div class="nav-item" data-tab="plan">
+            <span class="nav-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </span>
+            <span>Rencana</span>
+        </div>
+    </nav>
+</div>
+
+<script>
+    const defaultData = {
+        income: 5000000,
+        budget: 3000000,
+        categoryBudgets: {
+            makanan: 1000000, transportasi: 500000, belanja: 500000,
+            hiburan: 500000, tagihan: 300000, lainnya: 200000
+        },
+        transactions: [],
+        dailyLimitsHistory: [],
+        streak: 0,
+        lastActiveDate: new Date().toISOString().split('T')[0]
+    };
+
+    let appData = JSON.parse(localStorage.getItem('aturin_data')) || defaultData;
+    if(!appData.dailyLimitsHistory) appData.dailyLimitsHistory = [];
+
+    let prevDailyState = 0;
+    let prevSpentState = 0;
+
+    const formatIDR = (number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number);
+
+    const saveData = () => localStorage.setItem('aturin_data', JSON.stringify(appData));
+
+    const getRemainingDays = () => {
+        const today = new Date();
+        const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+        return Math.max(1, lastDay - today.getDate() + 1);
+    };
+
+    const calculateRisk = (spent, budget) => {
+        const ratio = spent / budget;
+        if (ratio > 1) return { text: 'Kritis', class: 'danger' };
+        if (ratio >= 0.7) return { text: 'Waspada', class: 'warning' };
+        return { text: 'Aman', class: 'success' };
+    };
+
+    const updateRiskBadge = (elementId, risk) => {
+        const badge = document.getElementById(elementId);
+        badge.className = `risk-badge ${risk.class}`;
+        badge.innerText = risk.text;
+    };
+
+    const showToast = (message) => {
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg><span>${message}</span>`;
+        document.body.appendChild(toast);
+        requestAnimationFrame(() => toast.classList.add('show'));
+        setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); }, 2500);
+    };
+
+    const animateValue = (id, start, end, duration) => {
+        const obj = document.getElementById(id);
+        if (!obj) return;
+        obj.classList.remove('value-updating');
+        void obj.offsetWidth;
+        obj.classList.add('value-updating');
+        if (start === end) {
+            obj.innerText = formatIDR(end);
+            setTimeout(() => obj.classList.remove('value-updating'), 800);
+            return;
+        }
+        let startTimestamp = null;
+        const step = (timestamp) => {
+            if (!startTimestamp) startTimestamp = timestamp;
+            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+            const easeProgress = 1 - Math.pow(1 - progress, 4);
+            const current = Math.floor(easeProgress * (end - start) + start);
+            obj.innerText = formatIDR(current);
+            if (progress < 1) window.requestAnimationFrame(step);
+            else obj.innerText = formatIDR(end);
+        };
+        window.requestAnimationFrame(step);
+        setTimeout(() => obj.classList.remove('value-updating'), 800);
+    };
+
+    const getCurrentMonthTransactions = () => {
+        const currentMonth = new Date().getMonth();
+        const currentYear = new Date().getFullYear();
+        return appData.transactions.filter(trx => {
+            const trxDate = new Date(trx.date);
+            return trxDate.getMonth() === currentMonth && trxDate.getFullYear() === currentYear;
+        });
+    };
+
+    const getTotalSpent = () => getCurrentMonthTransactions().reduce((sum, trx) => sum + trx.amount, 0);
+
+    const updateStreakAndHistory = (dailyLimit) => {
+        const today = new Date().toISOString().split('T')[0];
+        if (appData.lastActiveDate !== today) {
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayStr = yesterday.toISOString().split('T')[0];
+            const yesterdaySpent = appData.transactions.filter(t => t.date.startsWith(yesterdayStr)).reduce((sum, t) => sum + t.amount, 0);
+            const lastDailyLimit = appData.dailyLimitsHistory.length > 0 ? appData.dailyLimitsHistory[appData.dailyLimitsHistory.length-1] : (appData.budget/30);
+            
+            if (yesterdaySpent <= lastDailyLimit) appData.streak += 1;
+            else appData.streak = 0;
+            
+            appData.lastActiveDate = today;
+            appData.dailyLimitsHistory.push(dailyLimit);
+            if(appData.dailyLimitsHistory.length > 30) appData.dailyLimitsHistory.shift();
+            saveData();
+        }
+    };
+
+    // Canvas Charts
+    const drawBudgetChart = (spent, budget) => {
+        const canvas = document.getElementById('budgetChart');
+        if(!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const cw = canvas.width;
+        const ch = canvas.height;
+        ctx.clearRect(0, 0, cw, ch);
+
+        const cx = cw / 2;
+        const cy = ch / 2;
+        const radius = Math.min(cx, cy) - 20;
+        let percent = spent / budget;
+        if (percent > 1) percent = 1;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+        ctx.lineWidth = 18;
+        ctx.strokeStyle = '#E5E5EA';
+        ctx.stroke();
+
+        if (percent > 0) {
+            ctx.beginPath();
+            const startAngle = -0.5 * Math.PI;
+            const endAngle = startAngle + (percent * 2 * Math.PI);
+            ctx.arc(cx, cy, radius, startAngle, endAngle);
+            ctx.lineWidth = 18;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = percent >= 1 ? '#FF3B30' : (percent >= 0.7 ? '#FF9500' : '#34C759');
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = '#1C1C1E';
+        ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${Math.round(percent * 100)}%`, cx, cy);
+    };
+
+    const drawTrendChart = (history, currentLimit) => {
+        const canvas = document.getElementById('trendChart');
+        if(!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const cw = canvas.width;
+        const ch = canvas.height;
+        ctx.clearRect(0, 0, cw, ch);
+
+        const data = [...history, currentLimit];
+        if (data.length < 2) {
+            ctx.fillStyle = '#8E8E93';
+            ctx.font = '14px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Belum ada cukup data', cw/2, ch/2);
+            return;
+        }
+
+        const maxVal = Math.max(...data, appData.budget/30) * 1.2;
+        const padding = 20;
+        const stepX = (cw - padding * 2) / (data.length - 1);
+
+        ctx.beginPath();
+        ctx.strokeStyle = '#0F766E';
+        ctx.lineWidth = 4;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        data.forEach((val, i) => {
+            const x = padding + i * stepX;
+            const y = ch - padding - ((val / maxVal) * (ch - padding * 2));
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        const lastX = padding + (data.length - 1) * stepX;
+        const lastY = ch - padding - ((currentLimit / maxVal) * (ch - padding * 2));
+        ctx.beginPath();
+        ctx.arc(lastX, lastY, 6, 0, 2 * Math.PI);
+        ctx.fillStyle = '#34D399';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#fff';
+        ctx.stroke();
+    };
+
+    const renderHome = () => {
+        const totalSpent = getTotalSpent();
+        const remainingBudget = Math.max(0, appData.budget - totalSpent);
+        const remainingDays = getRemainingDays();
+        const dailyLimit = Math.floor(remainingBudget / remainingDays);
+        
+        updateStreakAndHistory(dailyLimit);
+        
+        const budgetPercent = (totalSpent / appData.budget) * 100;
+        const risk = calculateRisk(totalSpent, appData.budget);
+
+        animateValue('home-daily-limit', prevDailyState, dailyLimit, 1000);
+        animateValue('home-spent', prevSpentState, remainingBudget, 1000);
+        prevDailyState = dailyLimit;
+        prevSpentState = remainingBudget;
+
+        updateRiskBadge('dash-risk-badge', risk);
+
+        document.getElementById('budget-total-text').innerText = `Anggaran: ${formatIDR(appData.budget)}`;
+        document.getElementById('budget-used-text').innerText = `${Math.min(100, budgetPercent).toFixed(1)}% terpakai`;
+
+        const progressBar = document.getElementById('budget-progress');
+        progressBar.classList.add('moving');
+        requestAnimationFrame(() => {
+            progressBar.style.width = `${Math.min(100, budgetPercent)}%`;
+            setTimeout(() => progressBar.classList.remove('moving'), 700);
+        });
+        progressBar.className = `progress-bar moving ${risk.class === 'danger' ? 'danger' : risk.class === 'warning' ? 'warning' : ''}`;
+
+        const warningContainer = document.getElementById('ai-warning-container');
+        warningContainer.innerHTML = '';
+        if (risk.class === 'danger') {
+            warningContainer.innerHTML = `<div class="alert danger pulse-danger shake-alert stagger-2"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><div><b>Peringatan Kritis.</b> Rencana anggaran bulan ini telah gagal.</div></div>`;
+        } else if (risk.class === 'warning') {
+            warningContainer.innerHTML = `<div class="alert warning pulse-warning stagger-2"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><div><b>Perhatian.</b> Sisa anggaran menipis. Evaluasi belanjamu.</div></div>`;
+        }
+
+        const streakContainer = document.getElementById('streak-container');
+        if (appData.streak > 0) {
+            streakContainer.innerHTML = `<div class="streak-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg> ${appData.streak} Hari Sesuai Rencana</div>`;
+        } else {
+            streakContainer.innerHTML = '';
+        }
+
+        const trxList = document.getElementById('recent-trx-list');
+        const recentTrx = [...appData.transactions].reverse().slice(0, 5);
+        if (recentTrx.length === 0) {
+            trxList.innerHTML = `<div class="empty-state stagger-4" style="padding: 20px;"><span style="font-size: 15px;">Belum ada pengeluaran bulan ini.</span></div>`;
+        } else {
+            trxList.innerHTML = recentTrx.map((trx, index) => `<li class="trx-item" style="animation: fadeSlideUp 0.4s cubic-bezier(0.25, 1, 0.5, 1) ${0.1 + (index * 0.05)}s both;"><div class="trx-info"><span class="trx-cat">${trx.category}</span><span class="trx-date">${new Date(trx.date).toLocaleDateString('id-ID')}</span></div><span class="trx-amt">-${formatIDR(trx.amount)}</span></li>`).join('');
+        }
+
+        drawBudgetChart(totalSpent, appData.budget);
+        drawTrendChart(appData.dailyLimitsHistory, dailyLimit);
+    };
+
+    const renderInsights = () => {
+        const slider = document.getElementById('sim-slider');
+        slider.max = appData.budget;
+        updateSimulation(slider.value);
+
+        const container = document.getElementById('insights-content');
+        const currentMonthTrx = getCurrentMonthTransactions();
+        if (currentMonthTrx.length === 0) {
+            container.innerHTML = `<div class="empty-state stagger-2"><div class="empty-icon"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg></div><span style="font-size: 16px; font-weight: 500; margin-bottom: 8px;">Butuh Data Pengeluaran</span><span style="font-size: 14px; line-height: 1.4;">Catat transaksi untuk melihat evaluasi AI.</span></div>`;
+            return;
+        }
+
+        const totalSpent = getTotalSpent();
+        const categoryData = currentMonthTrx.reduce((acc, trx) => {
+            acc[trx.category] = acc[trx.category] || { count: 0, total: 0 };
+            acc[trx.category].count += 1;
+            acc[trx.category].total += trx.amount;
+            return acc;
+        }, {});
+
+        let adviceHTML = '';
+        let hasOverbudget = false;
+        for (const cat in categoryData) {
+            const planned = appData.categoryBudgets[cat] || 0;
+            const spent = categoryData[cat].total;
+            if (planned > 0 && spent > planned) {
+                hasOverbudget = true;
+                const overAmt = spent - planned;
+                adviceHTML += `<div class="alert warning pulse-warning stagger-2" style="margin-bottom: 12px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><div>Anggaran <b>${cat}</b> melampaui rencana sebesar ${formatIDR(overAmt)}.</div></div>`;
+            }
+        }
+        if (!hasOverbudget) {
+            adviceHTML = `<div class="alert success stagger-2"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><div>Pengeluaran sesuai dengan rencana kategori. Bagus!</div></div>`;
+        }
+
+        container.innerHTML = `<h3 class="section-title stagger-2" style="margin-top: 24px; font-size: 18px;">Evaluasi Kategori</h3>${adviceHTML}`;
+    };
+
+    const updateSimulation = (simValue) => {
+        const amt = parseInt(simValue) || 0;
+        document.getElementById('sim-amount-display').innerText = formatIDR(amt);
+        const totalSpent = getTotalSpent();
+        const projectedSpent = totalSpent + amt;
+        const newRemaining = Math.max(0, appData.budget - projectedSpent);
+        const risk = calculateRisk(projectedSpent, appData.budget);
+        
+        document.getElementById('sim-balance').innerText = formatIDR(newRemaining);
+        updateRiskBadge('sim-risk-badge', risk);
+
+        const daysPassed = new Date().getDate();
+        const avgDaily = projectedSpent / daysPassed;
+        const daysLeft = avgDaily > 0 ? Math.floor(newRemaining / avgDaily) : 99;
+        const remainingMonthDays = getRemainingDays();
+        
+        const runoutEl = document.getElementById('sim-runout');
+        if (daysLeft < remainingMonthDays) {
+            runoutEl.innerText = `Uang diprediksi habis dalam ${daysLeft} hari.`;
+            runoutEl.style.color = 'var(--danger)';
+        } else {
+            runoutEl.innerText = 'Dana aman sampai akhir bulan.';
+            runoutEl.style.color = 'var(--success)';
+        }
+    };
+
+    document.getElementById('sim-slider').addEventListener('input', (e) => updateSimulation(e.target.value));
+
+    const renderPlan = () => {
+        document.getElementById('set-income').value = appData.income;
+        document.getElementById('set-budget').value = appData.budget;
+        document.getElementById('cat-makanan').value = appData.categoryBudgets.makanan;
+        document.getElementById('cat-transportasi').value = appData.categoryBudgets.transportasi;
+    };
+
+    document.getElementById('trx-amount').addEventListener('input', (e) => {
+        const amt = parseInt(e.target.value);
+        const previewBox = document.getElementById('decision-preview');
+        const btnConfirm = document.getElementById('btn-confirm');
+        
+        if (!amt || amt <= 0) {
+            previewBox.classList.remove('show');
+            btnConfirm.disabled = true;
+            return;
+        }
+        
+        const totalSpent = getTotalSpent();
+        const newSpent = totalSpent + amt;
+        const newRemaining = appData.budget - newSpent;
+        const daysLeft = getRemainingDays();
+        const newDaily = Math.max(0, Math.floor(newRemaining / daysLeft));
+        const risk = calculateRisk(newSpent, appData.budget);
+        
+        document.getElementById('preview-budget').innerText = formatIDR(Math.max(0, newRemaining));
+        document.getElementById('preview-daily').innerText = formatIDR(newDaily);
+        updateRiskBadge('preview-risk-badge', risk);
+        
+        const txtDate = document.getElementById('preview-text-date');
+        if (newRemaining < 0) {
+            txtDate.innerText = "Pengeluaran ini akan menghabiskan sisa anggaranmu.";
+            txtDate.style.color = "var(--danger)";
+        } else {
+            txtDate.innerText = "Batas harianmu akan menyesuaikan.";
+            txtDate.style.color = "var(--text-muted)";
+        }
+        
+        previewBox.classList.add('show');
+        btnConfirm.disabled = false;
+    });
+
+    document.getElementById('add-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const amount = parseInt(document.getElementById('trx-amount').value);
+        const category = document.getElementById('trx-category').value;
+        appData.transactions.push({ id: Date.now(), amount, category, date: new Date().toISOString() });
+        saveData();
+        
+        document.getElementById('trx-amount').value = '';
+        document.getElementById('decision-preview').classList.remove('show');
+        document.getElementById('btn-confirm').disabled = true;
+        showToast("Transaksi berhasil dicatat");
+        switchTab('home');
+    });
+
+    document.getElementById('settings-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        appData.income = parseInt(document.getElementById('set-income').value);
+        appData.budget = parseInt(document.getElementById('set-budget').value);
+        appData.categoryBudgets.makanan = parseInt(document.getElementById('cat-makanan').value);
+        appData.categoryBudgets.transportasi = parseInt(document.getElementById('cat-transportasi').value);
+        saveData();
+        showToast("Rencana diperbarui");
+        switchTab('home');
+    });
+
+    const resetData = () => {
+        if(confirm("Hapus seluruh data rencana?")) {
+            appData = {
+                income: 5000000, budget: 3000000,
+                categoryBudgets: { makanan: 1000000, transportasi: 500000, belanja: 500000, hiburan: 500000, tagihan: 300000, lainnya: 200000 },
+                transactions: [], dailyLimitsHistory: [], streak: 0, lastActiveDate: new Date().toISOString().split('T')[0]
+            };
+            saveData();
+            prevDailyState = 0;
+            prevSpentState = 0;
+            showToast("Rencana disetel ulang");
+            switchTab('home');
+        }
+    };
+
+    const tabs = document.querySelectorAll('.nav-item');
+    const contents = document.querySelectorAll('.tab-content');
+    const headerTitle = document.getElementById('header-title');
+
+    const switchTab = (tabId) => {
+        tabs.forEach(t => t.classList.remove('active'));
+        contents.forEach(c => c.classList.remove('active'));
+
+        const activeNav = document.querySelector(`.nav-item[data-tab="${tabId}"]`);
+        const activeContent = document.getElementById(tabId);
+
+        activeNav.classList.add('active');
+        void activeContent.offsetWidth; 
+        activeContent.classList.add('active');
+
+        const titles = { 'home': 'Dasbor', 'insights': 'Saran AI', 'add': 'Catat Transaksi', 'plan': 'Rencana' };
+        headerTitle.innerText = titles[tabId];
+
+        if (tabId === 'home') renderHome();
+        if (tabId === 'insights') renderInsights();
+        if (tabId === 'plan') renderPlan();
+        
+        document.getElementById('decision-preview').classList.remove('show');
+        document.getElementById('trx-amount').value = '';
+        document.getElementById('btn-confirm').disabled = true;
+    };
+
+    tabs.forEach(tab => tab.addEventListener('click', () => switchTab(tab.dataset.tab)));
+    
+    // Initial resize handling for canvas
+    window.addEventListener('resize', () => { if(document.getElementById('home').classList.contains('active')) renderHome(); });
+    renderHome();
+
+</script>
+</body>
+</html>
